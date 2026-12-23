@@ -26,6 +26,10 @@ import org.keycloak.provider.ProviderConfigProperty;
 public final class InternetDataSignUpCheck implements FormAction, FormActionFactory {
     public static final String ID = "internetdata-signup-check";
 
+    // Its own, never the login step's: Keycloak keeps notes when someone goes from the sign-up form to the login in the
+    // same tab, and a step in front of the form keeps its verdict in the other.
+    private static final String OTP_NOTE = "internetdata.signup-otp";
+
     private static final AuthenticationExecutionModel.Requirement[] CHOICES = {
         AuthenticationExecutionModel.Requirement.REQUIRED, AuthenticationExecutionModel.Requirement.DISABLED,
     };
@@ -37,7 +41,7 @@ public final class InternetDataSignUpCheck implements FormAction, FormActionFact
         Settings settings = Settings.from(context.getAuthenticatorConfig());
         Judge.Verdict verdict = Check.run(settings, context.getConnection(), context.getEvent(),
                 context.getAuthenticationSession());
-        context.getAuthenticationSession().removeAuthNote(InternetDataAuthenticator.OTP_NOTE);
+        context.getAuthenticationSession().removeAuthNote(OTP_NOTE);
         if (verdict.action() == Judge.Action.DENY) {
             MultivaluedMap<String, String> sent = context.getHttpRequest().getDecodedFormParameters();
             context.error(Errors.ACCESS_DENIED);
@@ -46,17 +50,17 @@ public final class InternetDataSignUpCheck implements FormAction, FormActionFact
             return;
         }
         if (verdict.action() == Judge.Action.OTP) {
-            context.getAuthenticationSession().setAuthNote(InternetDataAuthenticator.OTP_NOTE, "true");
+            context.getAuthenticationSession().setAuthNote(OTP_NOTE, "true");
         }
         context.success();
     }
 
     @Override
     public void success(FormContext context) {
-        if (!"true".equals(context.getAuthenticationSession().getAuthNote(InternetDataAuthenticator.OTP_NOTE))) {
+        if (!"true".equals(context.getAuthenticationSession().getAuthNote(OTP_NOTE))) {
             return;
         }
-        // The user is made by a step of this form too, which an admin may have put after this one.
+        // Put before the step that makes the user, this one has no user to keep the action, only the session.
         if (context.getUser() != null) {
             context.getUser().addRequiredAction(UserModel.RequiredAction.CONFIGURE_TOTP);
         } else {
@@ -100,7 +104,8 @@ public final class InternetDataSignUpCheck implements FormAction, FormActionFact
     @Override
     public String getHelpText() {
         return "Looks up the address a sign-up is sent from with InternetData, and denies it, has the new user set up "
-                + "OTP, or lets it through, by its country, its network, its company and what the address is.";
+                + "OTP, or lets it through, by its country, its network, its company and what the address is. Put it at "
+                + "the end of the form, after the step that creates the user.";
     }
 
     @Override

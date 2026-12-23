@@ -68,6 +68,10 @@ def main():
     answer = browser.sign_up("dave", page)
     expect("so is one opened from a clean address and sent through Tor", answer.said.startswith("Access through Tor"), answer)
     expect("neither made a user", not admin("GET", "/users?username=dave&exact=true"))
+    answer = Browser(TOR).sign_up("carol")
+    expect("one with a taken name is told of the denial alone", answer.said.startswith("Access through Tor"), answer)
+    event = last_event("REGISTER_ERROR")
+    expect("and its event says so, whatever its error", event.get("internetdata_action") == "deny", event)
     expect("a sign-up through a VPN has to set up OTP", Browser(VPN).sign_up("erin").location_has("CONFIGURE_TOTP"))
 
     check_in_front_of("checked registration")
