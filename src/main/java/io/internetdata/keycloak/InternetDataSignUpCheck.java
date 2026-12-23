@@ -64,6 +64,7 @@ public final class InternetDataSignUpCheck implements FormAction, FormActionFact
         if (context.getUser() != null) {
             context.getUser().addRequiredAction(UserModel.RequiredAction.CONFIGURE_TOTP);
         } else {
+            Notices.beforeTheUser();
             context.getAuthenticationSession().addRequiredAction(UserModel.RequiredAction.CONFIGURE_TOTP);
         }
     }

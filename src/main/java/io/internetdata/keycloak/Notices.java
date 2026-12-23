@@ -33,6 +33,11 @@ final class Notices {
                 + "https://internetdata.io/pricing");
     }
 
+    static void beforeTheUser() {
+        once("InternetData: the sign-up check runs before the step that creates the user, so a new user who leaves the "
+                + "OTP set-up unfinished is never asked for it again. Move it to the end of the registration form");
+    }
+
     /** A spent quota leaves every login unchecked until it resets, so it is an error and any other failure a warning. */
     static void failed(ErrorKind kind, String what) {
         AtomicReference<Long> last = FAILED.computeIfAbsent(what, ignored -> new AtomicReference<>());
