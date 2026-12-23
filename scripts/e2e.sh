@@ -32,7 +32,7 @@ timeout 300 sh -c "until docker logs ${net}-kc 2>&1 | grep -q 'Listening on'; do
 
 docker run --rm --network "$net" -e KC="http://${net}-kc:8080" -e ADMIN="$ADMIN" -v "$PWD/e2e:/e2e:ro" \
     "$PYTHON_IMAGE" python -u /e2e/test.py || { docker logs "${net}-kc" 2>&1 | tail -5 | cut -c1-400; exit 1; }
-if ! docker logs "${net}-stub" 2>&1 | grep -q 'lookup.* internetdata-keycloak/'; then
+if ! grep -q 'lookup.* internetdata-keycloak/' <<< "$(docker logs "${net}-stub" 2>&1)"; then
     echo "FAIL the lookups name the extension first"
     exit 1
 fi
