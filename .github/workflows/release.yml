@@ -37,12 +37,17 @@ jobs:
       # The tag only TRIGGERS this; Maven Central publishes whatever pom.xml says.
       # Without this check, tagging v1.0.1 against a 1.0.0 pom silently republishes
       # 1.0.0, or fails as "already published" with a confusing message.
-      - name: Tag must match pom.xml version
+      - name: Tag must match pom.xml version and CHANGELOG.md
         run: |
           tag="${GITHUB_REF_NAME#v}"
           pom="$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)"
           if [ "$tag" != "$pom" ] ; then
             echo "tag $tag does not match pom.xml version $pom" >&2
+            exit 1
+          fi
+          # Read before the publish, which can't be taken back, rather than by the release that follows it.
+          if ! grep -q "^## ${tag} - " CHANGELOG.md ; then
+            echo "CHANGELOG.md has no section for ${tag}" >&2
             exit 1
           fi
       - run: mvn -B verify

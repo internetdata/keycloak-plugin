@@ -21,9 +21,9 @@ final class Notices {
     private Notices() {
     }
 
-    static void unusable(String setting, String value, String wants) {
-        once("InternetData: the setting '" + setting + "' holds '" + value.trim() + "', which is not " + wants
-                + ", so it is left out");
+    static void unusable(String setting, String value, String wants, String outcome) {
+        once("InternetData: the setting '" + setting + "' holds '" + value.trim() + "', which is not " + wants + ", "
+                + outcome);
     }
 
     /** A rule the realm acts on that the key's answers can't decide: it matches no one until they can. */

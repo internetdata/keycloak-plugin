@@ -1,7 +1,13 @@
 {
   "realm": "test",
   "enabled": true,
-  "browserFlow": "inetd browser",
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "eventsEnabled": true,
+  "bruteForceProtected": true,
+  "failureFactor": 3,
+  "browserFlow": "checked browser",
+  "registrationFlow": "checked registration",
   "users": [
     {
       "username": "alice",
@@ -17,6 +23,26 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@example.test",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bob-test-password",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "secretData": "{\"value\": \"internetdata-e2e-otp\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
     }
   ],
   "clients": [
@@ -29,12 +55,29 @@
       ],
       "webOrigins": [
         "*"
-      ]
+      ],
+      "directAccessGrantsEnabled": true
     }
   ],
   "authenticatorConfig": [
     {
-      "alias": "inetd-config",
+      "alias": "login rules",
+      "config": {
+        "countries": "GB, IE",
+        "countries_mode": "block",
+        "country_action": "deny",
+        "asns": "AS7922",
+        "asn_action": "deny",
+        "vpn_action": "otp",
+        "tor_action": "deny",
+        "proxy_action": "allow",
+        "relay_action": "allow",
+        "hosting_action": "allow",
+        "cache_minutes": "0"
+      }
+    },
+    {
+      "alias": "sign-up rules",
       "config": {
         "countries": "GB, IE",
         "countries_mode": "block",
@@ -52,106 +95,148 @@
   ],
   "authenticationFlows": [
     {
-      "alias": "inetd browser",
+      "alias": "checked browser",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
       "authenticationExecutions": [
         {
-          "authenticator": "auth-username-password-form",
           "requirement": "REQUIRED",
           "priority": 10,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
-        },
-        {
-          "authenticator": "internetdata-check",
-          "authenticatorConfig": "inetd-config",
-          "requirement": "REQUIRED",
-          "priority": 20,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
-        },
-        {
-          "flowAlias": "inetd otp",
-          "requirement": "CONDITIONAL",
-          "priority": 30,
-          "autheticatorFlow": true,
-          "userSetupAllowed": false
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "checked browser forms"
         }
       ]
     },
     {
-      "alias": "inetd otp",
+      "alias": "checked browser forms",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
       "authenticationExecutions": [
         {
-          "authenticator": "internetdata-requires-otp",
           "requirement": "REQUIRED",
           "priority": 10,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-username-password-form"
         },
         {
-          "authenticator": "auth-otp-form",
           "requirement": "REQUIRED",
           "priority": 20,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "internetdata-check",
+          "authenticatorConfig": "login rules"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "checked browser otp"
         }
       ]
     },
     {
-      "alias": "inetd registration",
+      "alias": "checked browser otp",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "internetdata-requires-otp"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form"
+        }
+      ]
+    },
+    {
+      "alias": "checked registration",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
       "authenticationExecutions": [
         {
-          "authenticator": "internetdata-check",
-          "authenticatorConfig": "inetd-config",
           "requirement": "REQUIRED",
           "priority": 10,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
-        },
-        {
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
           "authenticator": "registration-page-form",
-          "flowAlias": "inetd registration form",
-          "requirement": "REQUIRED",
-          "priority": 20,
-          "autheticatorFlow": true,
-          "userSetupAllowed": false
+          "flowAlias": "checked registration form"
         }
       ]
     },
     {
-      "alias": "inetd registration form",
+      "alias": "checked registration form",
       "providerId": "form-flow",
       "topLevel": false,
       "builtIn": false,
       "authenticationExecutions": [
         {
-          "authenticator": "registration-user-creation",
           "requirement": "REQUIRED",
-          "priority": 20,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "registration-user-creation"
         },
         {
-          "authenticator": "registration-password-action",
           "requirement": "REQUIRED",
-          "priority": 50,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "registration-password-action"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "internetdata-signup-check",
+          "authenticatorConfig": "sign-up rules"
+        }
+      ]
+    },
+    {
+      "alias": "checked direct grant",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "direct-grant-validate-username"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "direct-grant-validate-password"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "internetdata-check",
+          "authenticatorConfig": "login rules"
         }
       ]
     }
   ],
-  "sslRequired": "none",
-  "registrationAllowed": true,
-  "registrationFlow": "inetd registration",
-  "eventsEnabled": true
+  "directGrantFlow": "checked direct grant"
 }

@@ -115,9 +115,20 @@ class JudgeTest {
         assertEquals(Judge.Rule.COUNTRY, judge(BRITISH, onlyCanada).because());
         assertEquals(false, onlyCanada.countries().refuse(""));
         assertEquals(false, settings("countries", "CA").countries().refuse(""));
-        // A list with nothing usable on it is no rule: it never denies everyone.
+    }
+
+    @Test
+    void aSlipInAnAllowListNeverTurnsACountryAway() {
+        for (String countries : List.of("Canada", "CA, Britain")) {
+            assertEquals(Judge.Action.ALLOW,
+                    judge(BRITISH, settings("countries", countries, "countries_mode", "allow")).action(), countries);
+        }
+        Settings both = settings("countries", "CA, UK", "countries_mode", " Allow ");
+        assertEquals(Judge.Action.ALLOW, judge(BRITISH, both).action());
+        assertEquals(Judge.Rule.COUNTRY, judge(COMCAST, both).because());
+        // An allow list read as a block list would refuse exactly the countries it lets in.
         assertEquals(Judge.Action.ALLOW,
-                judge(BRITISH, settings("countries", "Canada", "countries_mode", "allow")).action());
+                judge(CLEAN, settings("countries", "CA", "countries_mode", "allowlist")).action());
     }
 
     @Test
@@ -191,7 +202,7 @@ class JudgeTest {
 
     @Test
     void aValueItCannotUseKeepsTheDefault() {
-        Settings settings = settings("vpn_action", "refuse", "cache_minutes", "an hour", "asns", "M247", "countries", "UK");
+        Settings settings = settings("vpn_action", "refuse", "cache_minutes", "an hour", "asns", "M247", "countries", "Britain");
         assertEquals(Judge.Action.ALLOW, settings.actions().get(Judge.Rule.VPN));
         assertEquals(60, settings.cacheTtl().toMinutes());
         assertEquals(false, settings.actsOn(Judge.Rule.ASN));

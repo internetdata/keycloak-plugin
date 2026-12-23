@@ -10,8 +10,10 @@ A [Keycloak](https://www.keycloak.org) authenticator that looks up the address e
 Download `internetdata-keycloak-<version>.jar` from the [latest release](https://github.com/internetdata/keycloak-plugin/releases/latest) (it's also `io.internetdata:internetdata-keycloak` on Maven Central), copy it into Keycloak's `providers/` folder, and restart Keycloak (`bin/kc.sh build` first for an optimized server). Then, in the admin console:
 
 1. Under **Authentication**, duplicate the **browser** flow. After **Username Password Form**, add the step **InternetData: Check the Address** as Required, and set its key and its rules.
-2. To require OTP, add a Conditional sub-flow after it holding **InternetData: Rule Requires OTP** and **OTP Form**, both Required.
-3. Bind the flow as the browser flow. For sign-ups, duplicate the **registration** flow and put the check first.
+2. To require OTP, add a Conditional sub-flow after it holding **InternetData: Rule Requires OTP** and **OTP Form**, both Required. Then bind the flow as the browser flow.
+3. For sign-ups, duplicate the **registration** flow, add the step of the same name at the end of its form, as Required, and bind that flow too.
+
+A login that never reaches the password form isn't checked there. For an identity provider, put the step in a flow of its own and make that the provider's post login flow. For password grants, add it to the direct grant flow.
 
 Get a key at [app.internetdata.io/api/keys](https://app.internetdata.io/api/keys?utm_source=readme&utm_medium=referral&utm_campaign=keycloak-plugin): a free key, with no card, checks countries, networks, Tor and privacy relays. The other rules take [a paid plan](https://internetdata.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=keycloak-plugin), at the volume you need. Behind a reverse proxy, start Keycloak with `--proxy-headers xforwarded` and `--proxy-trusted-addresses` set to your proxies, so the check sees each user's address rather than the proxy's.
 
@@ -28,15 +30,15 @@ Get a key at [app.internetdata.io/api/keys](https://app.internetdata.io/api/keys
 | Denial message | What a denied user sees, `{signal}` naming why. |
 | Cache minutes | How long an address's answer is reused on each node, 60 by default; 0 looks up every time. |
 
-`otp` needs the conditional sub-flow above.
+For a login, `otp` needs the conditional sub-flow above. For a sign-up, it has the new user set up OTP.
 
 ## How it decides
 
 - When an address matches several rules, the strongest action wins: deny, then OTP, then allow.
 - When the API doesn't answer within 3 seconds, or answers with an error, the user goes through: a lookup never locks anyone out. Keycloak's log says so, as an error once your quota is spent.
-- A rule that reads something your key isn't answered matches no one, and the log names it once. A country that isn't known matches neither kind of list, and a private or reserved address matches nothing.
+- A rule that reads something your key isn't answered matches no one, and the log names it once. A country that isn't known matches neither kind of list, and a private or reserved address matches nothing. An entry that can't be read is logged and never denies anyone.
 - A privacy relay is judged as a relay alone, though it often runs on a hosting network. A bot whose operator vouches for its address, such as Googlebot, goes through.
-- Each login event carries what the check found: `internetdata_action`, `internetdata_matched` (such as `vpn,hosting`), `internetdata_country`, `internetdata_network` and `internetdata_company`. A denied login is an `access_denied` event with the same details.
+- Each login or sign-up event carries what the check found: `internetdata_action`, `internetdata_matched` (such as `vpn,hosting`), `internetdata_country`, `internetdata_network` and `internetdata_company`. A denial is an `access_denied` event with the same details. The one exception is a login that has to set up OTP first.
 
 ## What it sends
 
@@ -44,7 +46,7 @@ For each login or sign-up, the address it came from, with your key, to https://a
 
 ## Development
 
-`mvn package` builds the jar and runs the unit tests against a stand-in for the API, which gives the answers it served for each address in `e2e/answers.json`. `scripts/e2e.sh [<keycloak version>]` installs the jar in Keycloak's own image, then logs in and signs up from a clean address, a blocked country, a blocked network, a Tor node and a VPN. Both run in Docker or with Maven and Java 17 or later.
+`mvn package` builds the jar and runs the unit tests against a stand-in for the API, which gives the answers it served for each address in `e2e/answers.json`. `scripts/e2e.sh [<keycloak version>]` installs the jar in Keycloak's own image, then logs in and signs up through it, and passes on Keycloak 26.0 to 26.8. Both run in Docker or with Maven and Java 17 or later.
 
 ## Other Libraries
 
