@@ -10,14 +10,15 @@ cd "$(dirname "$0")/.."
 KEYCLOAK="${1:-26.8.4}"
 PYTHON_IMAGE="python:3.12.16-slim-bookworm"
 ADMIN=admin-test-password
-jar="$(ls target/internetdata-keycloak-*.jar | grep -v original | head -1)"
+version="$(sed -n 's#^    <version>\(.*\)</version>#\1#p' pom.xml | head -1)"
+jar="target/internetdata-keycloak-${version}.jar"
 [ -f "$jar" ] || { echo "build the jar first: mvn package" >&2; exit 1; }
 net="kc-e2e-$$"
 realm="$(mktemp -d)"
 # Keycloak's own 2FA sub-flow asks for a second code unless Condition - sub-flow executed stops it, which 26.0 lacks.
 own_2fa=y
 filter=.
-if [[ "$KEYCLOAK" == 26.0.* ]]; then
+if [[ "$KEYCLOAK" == 26.0 || "$KEYCLOAK" == 26.0.* ]]; then
     own_2fa=n
     filter='del(.authenticationFlows[] | select(.alias == "checked browser own 2FA"))
         | del(.authenticationFlows[].authenticationExecutions[] | select(.flowAlias == "checked browser own 2FA"))
