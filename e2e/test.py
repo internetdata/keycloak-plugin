@@ -20,6 +20,8 @@ KC = os.environ["KC"]
 CLEAN, BRITISH, COMCAST = "24.48.0.1", "81.2.69.142", "73.15.1.2"
 VPN, TOR = "185.65.134.1", "171.25.193.25"
 OTP_SECRET = b"internetdata-e2e-otp"
+# Whether the realm has Keycloak's own 2FA sub-flow too.
+OWN_2FA = os.environ["OWN_2FA"] == "y"
 failed = []
 
 
@@ -48,9 +50,12 @@ def main():
     browser = Browser(VPN)
     page = browser.login("bob")
     expect("or give it", 'id="kc-otp-login-form"' in page.body, page)
-    expect("and then passes", browser.submit(page, otp=totp()).code_issued)
+    expect("once, and then passes", browser.submit(page, otp=totp()).code_issued)
     event = last_event("LOGIN")
     expect("its event still says why", event.get("internetdata_matched") == "vpn,hosting", event)
+    if OWN_2FA:
+        page = Browser(CLEAN).login("bob")
+        expect("a clean login with a code set up is asked by Keycloak itself", 'id="kc-otp-login-form"' in page.body, page)
 
     expect("a clean direct grant gets its token", "access_token" in Browser(CLEAN).direct_grant("alice"))
     answer = Browser(TOR).direct_grant("alice")

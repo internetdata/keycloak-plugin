@@ -91,6 +91,13 @@
         "hosting_action": "allow",
         "cache_minutes": "0"
       }
+    },
+    {
+      "alias": "no code asked yet",
+      "config": {
+        "flow_to_check": "checked browser otp",
+        "check_result": "not-executed"
+      }
     }
   ],
   "authenticationFlows": [
@@ -136,6 +143,13 @@
           "authenticatorFlow": true,
           "userSetupAllowed": false,
           "flowAlias": "checked browser otp"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 40,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "checked browser own 2FA"
         }
       ]
     },
@@ -155,6 +169,36 @@
         {
           "requirement": "REQUIRED",
           "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form"
+        }
+      ]
+    },
+    {
+      "alias": "checked browser own 2FA",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-configured"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorConfig": "no code asked yet"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 30,
           "authenticatorFlow": false,
           "userSetupAllowed": false,
           "authenticator": "auth-otp-form"

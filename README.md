@@ -33,7 +33,7 @@ Two settings let the check see each user's address in place of your proxy's:
 | Networks | AS numbers, such as `AS9009, AS212238`. |
 | Companies | Each company by its domain or its whole name, such as `example.com`. |
 | When the country matches, the network is listed, the company is listed | `allow`, `otp` or `deny` for each, `deny` unless you change it. |
-| Through a VPN, a proxy, Tor, a privacy relay, a hosting network, a mail server | The same three for each. Tor is denied and the rest let through unless you change it. A proxy is a residential, mobile, datacenter or public one. |
+| Through a VPN, a proxy, Tor, a privacy relay, a hosting network, a mail server | The same three for each. Tor is denied and the rest let through unless you change it. A proxy is a residential, mobile, datacenter, ISP or public one. |
 | Denial message | What a denied user sees, `{signal}` naming why. |
 | Cache minutes | How long an address's answer is reused on each node, 60 by default; 0 looks up every time. |
 
@@ -46,7 +46,7 @@ OTP protects an account that already has it. A user without it is asked to set i
 - When an address matches several rules, the strongest action wins: deny, then OTP, then allow.
 - When the API doesn't answer within 3 seconds, or answers with an error, the user goes through: a lookup never locks anyone out. Keycloak's log says so, as an error once your quota is spent.
 - A rule that reads something your key isn't answered matches no one, and the log names it once. A country that isn't known matches neither kind of list, and a private or reserved address matches nothing. An entry that can't be read is logged and never denies anyone.
-- A privacy relay never matches the hosting rule, though it often runs on a hosting network. Some of its addresses are in proxy pools too, so denying proxies can deny a few people on iCloud Private Relay. A bot whose operator vouches for its address, such as Googlebot, goes through.
+- A privacy relay, such as iCloud Private Relay, never matches the hosting or proxy rule, though it often runs on a hosting network and some of its addresses are in proxy pools. Its own rule decides, and a VPN, a country, a network or a company you listed still counts. A bot whose operator vouches for its address, such as Googlebot, goes through.
 - Each login or sign-up event carries what the check found: `internetdata_action`, `internetdata_matched` (such as `vpn,hosting`), `internetdata_country`, `internetdata_network` and `internetdata_company`. Only the event of a login that has to set up OTP first lacks them.
 - A denied login is an `access_denied` event. So is a denied sign-up, unless another part of its form was wrong too, and `internetdata_action` is `deny` either way.
 

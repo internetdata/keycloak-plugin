@@ -2,14 +2,12 @@ package io.internetdata.keycloak;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import org.keycloak.models.AuthenticatorConfigModel;
 
 import io.internetdata.InternetData;
-import io.internetdata.model.LookupResponse;
 
 /** The SDK against a stand-in for InternetData's API, which gives the answers the API served for each address
  * (e2e/answers.json). Public addresses: the SDK answers a private or documentation one itself, as a bogon. */
@@ -40,6 +37,7 @@ class JudgeTest {
     /** Answered as a free key is: no VPN, proxy, hosting, mail server or company in it. */
     private static final String FREE = "45.83.91.1";
     private static final String ISP_PROXY = "203.12.0.1";
+    private static final String POOLED_RELAY = "172.225.0.2";
 
     private static final List<String> USER_AGENTS = new CopyOnWriteArrayList<>();
     private static ObjectNode answers;
@@ -51,6 +49,8 @@ class JudgeTest {
         answers = (ObjectNode) new ObjectMapper().readTree(Files.readString(Path.of("e2e/answers.json")));
         ObjectNode ispProxy = ((ObjectNode) answers.get(CLEAN)).deepCopy();
         answers.set(ISP_PROXY, ispProxy.put("ip", ISP_PROXY).put("is_ispproxy", true));
+        ObjectNode pooled = ((ObjectNode) answers.get(RELAY)).deepCopy();
+        answers.set(POOLED_RELAY, pooled.put("ip", POOLED_RELAY).put("is_resproxy", true));
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             USER_AGENTS.add(exchange.getRequestHeaders().getFirst("User-Agent"));
@@ -152,10 +152,12 @@ class JudgeTest {
     }
 
     @Test
-    void aRelayIsNeverAlsoHosting() {
-        Judge.Verdict verdict = judge(RELAY, settings("hosting_action", "deny"));
-        assertEquals(Judge.Action.ALLOW, verdict.action());
-        assertEquals("relay", verdict.matchedKeys());
+    void aRelayIsNeverAlsoHostingNorAProxy() {
+        for (String address : List.of(RELAY, POOLED_RELAY)) {
+            Judge.Verdict verdict = judge(address, settings("hosting_action", "deny", "proxy_action", "deny"));
+            assertEquals(Judge.Action.ALLOW, verdict.action());
+            assertEquals("relay", verdict.matchedKeys());
+        }
         assertEquals(Judge.Rule.RELAY, judge(RELAY, settings("relay_action", "otp")).because());
     }
 
@@ -185,9 +187,7 @@ class JudgeTest {
     }
 
     @Test
-    void anIspProxyIsAProxyOnceTheSdkReadsOne() {
-        assumeTrue(Arrays.stream(LookupResponse.class.getMethods()).anyMatch(m -> m.getName().equals("getIsIspproxy")),
-                "this SDK drops is_ispproxy");
+    void anIspProxyIsAProxy() {
         assertEquals(Judge.Rule.PROXY, judge(ISP_PROXY, settings("proxy_action", "deny")).because());
     }
 

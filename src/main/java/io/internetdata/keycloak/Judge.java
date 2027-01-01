@@ -21,8 +21,6 @@ final class Judge {
 
     enum Rule {
         VPN("vpn", "a VPN", Action.ALLOW, "is_vpn"),
-        // Read by its name in the answer, so ISP proxies count from the SDK release that keeps is_ispproxy, which
-        // 4.0.0 drops.
         PROXY("proxy", "a proxy", Action.ALLOW,
                 "is_resproxy", "is_dcproxy", "is_ispproxy", "is_mobproxy", "is_pubproxy"),
         TOR("tor", "Tor", Action.DENY, "is_tor"),
@@ -104,8 +102,9 @@ final class Judge {
             case COUNTRY -> settings.countries().refuse(result.location().getCountry());
             case ASN -> settings.asns().contains(result.asn().getAsn());
             case COMPANY -> result.company().filter(company -> named(company, settings)).isPresent();
-            // iCloud Private Relay and company gateways run on hosting networks: a relay is judged as a relay alone.
-            case HOSTING -> !result.isRelay() && Condition.matches(rule.flags, result);
+            // iCloud Private Relay and company gateways run on hosting networks, and many of their addresses are seen in
+            // proxy pools: `relay` alone says what becomes of their users.
+            case HOSTING, PROXY -> !result.isRelay() && Condition.matches(rule.flags, result);
             default -> Condition.matches(rule.flags, result);
         };
     }
